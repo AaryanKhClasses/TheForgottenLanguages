@@ -3,10 +3,10 @@
 
 % Entities(ID, Type, Attributes)
 entity(proto_indo_european, language_family, [era(-4500, -2500)]).
-entity(hittie, language, [era(-1650, -1180), status(extinct)]).
+entity(hittite, language, [era(-1650, -1180), status(extinct)]).
 
 % Fact(FactID, Subject, Predicate, Object, Source, Confidence)
-fact(f001, proto_indo_european, ancestor_of, hittie, src_melchert_1994, 0.98).
+fact(f001, proto_indo_european, ancestor_of, hittite, src_melchert_1994, 0.98).
 
 add_entity(ID, Type, Attrs) :-
     (   entity(ID, _, _)
