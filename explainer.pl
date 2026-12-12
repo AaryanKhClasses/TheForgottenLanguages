@@ -61,3 +61,25 @@ solve_conf(Goal, verified(Goal), 1.0) :-
 solve_conf(Goal, rule(Goal, SubProof), Conf) :-
     clause(Goal, Body),
     solve_conf(Body, SubProof, Conf).
+
+audit_kb :-
+    findall(conflict(Type, Reason), conflict(Type, Reason), Conflicts),
+    (   Conflicts == []
+    ->  writeln('\n[OK] Knowledge Base Audit Passes: 0 Contradictions Found.\n')
+    ;   length(Conflicts, Count),
+        format('\n[WARNING] Knowledge Base Audit Found ~w Contradictions:~n', [Count]),
+        forall(
+            member(conflict(Type, Reason), Conflicts),
+            (
+                format('~n * ~w~n ', [Reason]),
+                explain_conflict_cause(Type)
+            )
+        )
+    ).
+
+explain_conflict_cause(chronological_paradox(Anc, Desc)) :-
+    explain(ancestor(Anc, Desc)).
+
+explain_conflict_cause(circular_lineage(Lang1, Lang2)) :-
+    explain(ancestor(Lang1, Lang2)),
+    explain(ancestor(Lang2, Lang1)).

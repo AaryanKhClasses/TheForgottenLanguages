@@ -32,3 +32,17 @@ possible_contact(Lang1, Lang2) :-
     language_era(Lang1, S1, E1),
     language_era(Lang2, S2, E2),
     eras_overlap(S1, E1, S2, E2).
+
+conflict(chronological_paradox(Anc, Desc), Reason) :-
+    ancestor(Anc, Desc),
+    language_era(Anc, AncStart, _),
+    language_era(Desc, _, DescEnd),
+    AncStart > DescEnd,
+    format(atom(Reason), '~w (started ~w) cannot be an ancestor of ~w (ended ~w)', [Anc, AncStart, Desc, DescEnd]).
+
+conflict(circular_lineage(Lang1, Lang2), Reason) :-
+    ancestor(Lang1, Lang2),
+    ancestor(Lang2, Lang1),
+    Lang1 @< Lang2,
+    format(atom(Reason), 'Circular lineage detected between ~w and ~w', [Lang1, Lang2]).
+
