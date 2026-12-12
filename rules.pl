@@ -1,4 +1,4 @@
-:- table ancestor/2 as incremental.
+% :- table ancestor/2 as incremental.
 
 % Base Case (X -> Y)
 ancestor(X, Y) :-
