@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheForgottenLanguages Explorer</title>
+    <script src="https://unpkg.com/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        header {
+            padding: 12px 20px;
+            background: #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #cy {
+            width: 100vw;
+            height: calc(100vh - 52px);
+        }
+        .legend span {
+            margin-left: 16px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <strong>The Forgotten Languages Project</strong>
+        <div class="legend">
+            <span>- Solid: Asserted Fact</span>
+            <span style="color: #fbbf24">- - Dashed: Inferred Relation</span>
+        </div>
+    </header>
+    <div id="cy"></div>
+
+    <script>
+        fetch('/api/graph')
+        .then(res => res.json())
+        .then(data => {
+            const elements = [
+                ...data.nodes.map(n => ({
+                    data: {
+                        id: n.id,
+                        label: `${n.id}\n(${n.type})`
+                    }
+                })),
+                ...data.edges.map((e, i) => ({
+                    data: {
+                        id: 'e' + i,
+                        source: e.source,
+                        target: e.target,
+                        label: `${e.label} (${e.conf})`,
+                        kind: e.kind
+                    }
+                }))
+            ]
+
+            cytoscape({
+                container: document.getElementById('cy'),
+                elements: elements,
+                layout: {
+                    name: 'breadthfirst',
+                    directed: true,
+                    padding: 40,
+                    spacingFactor: 1.4
+                },
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'background-color': '#38bdf8',
+                            'label': 'data(label)',
+                            'color': '#f8fafc',
+                            'font-size': '11px',
+                            'text-wrap': 'wrap',
+                            'text-valign': 'bottom',
+                            'text-margin-y': '6px'
+                        }
+                    },
+                    {
+                        selector: 'edge[kind = "asserted"]',
+                        style: {
+                            'width': 2,
+                            'line-color': '#94a3b8',
+                            'target-arrow-color': '#94a3b8',
+                            'target-arrow-shape': 'triangle',
+                            'curve-style': 'bezier',
+                            'label': 'data(label)',
+                            'font-size': '10px',
+                            'color': '#cbd5e1',
+                            'text-rotation': 'autorotate'
+                        }
+                    },
+                    {
+                        selector: 'edge[kind = "inferred"]',
+                        style: {
+                            'width': 2,
+                            'line-color': '#fbbf24',
+                            'target-arrow-color': '#fbbf24',
+                            'target-arrow-shape': 'triangle',
+                            'curve-style': 'bezier',
+                            'line-style': 'dashed',
+                            'label': 'data(label)',
+                            'font-size': '10px',
+                            'color': '#fde68a',
+                            'text-rotation': 'autorotate'
+                        }
+                    }
+                ]
+            })
+        })
+    </script>
+</body>
+</html>
