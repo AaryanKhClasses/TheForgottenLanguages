@@ -45,4 +45,3 @@ conflict(circular_lineage(Lang1, Lang2), Reason) :-
     ancestor(Lang2, Lang1),
     Lang1 @< Lang2,
     format(atom(Reason), 'Circular lineage detected between ~w and ~w', [Lang1, Lang2]).
-
