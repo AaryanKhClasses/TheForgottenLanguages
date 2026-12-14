@@ -1,6 +1,8 @@
+server_port(8080).
+
 start_cli :-
     writeln('\n=== Forgotten Languages Reasoning Engine ===\n'),
-    writeln('Commands: list | why <X> -> <Y> | audit | save | load | quit\n'),
+    writeln('Commands: list | why <X> -> <Y> | audit | save | load | explorer | quit\n'),
     repl_loop.
 
 repl_loop :-
@@ -9,7 +11,9 @@ repl_loop :-
     read_line_to_string(user_input, RawLine),
     normalize_space(string(CleanLine), RawLine),
     (   CleanLine == "quit"
-    ->  writeln('Exiting CLI. Goodbye!')
+    ->  writeln('Exiting CLI. Goodbye!'),
+        server_port(Port),
+        stop_server(Port)
     ;   handle_command(CleanLine),
         repl_loop
     ).
@@ -33,6 +37,11 @@ handle_command("save") :- !,
 handle_command("load") :- !,
     load_kb('saved.pl'),
     writeln('Loaded from saved.pl\n').
+
+handle_command("explorer") :- !,
+    server_port(Port),
+    start_server(Port),
+    writeln("").
 
 handle_command(Cmd) :-
     sub_string(Cmd, 0, 4, _, "why "), !,

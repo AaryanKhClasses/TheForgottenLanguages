@@ -6,26 +6,107 @@
     <title>TheForgottenLanguages Explorer</title>
     <script src="https://unpkg.com/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             margin: 0;
             font-family: system-ui, sans-serif;
             background: #0f172a;
             color: #f8fafc;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
         header {
             padding: 12px 20px;
             background: #1e293b;
+            border-bottom: 1px solid #334155;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
+        main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
         #cy {
-            width: 100vw;
-            height: calc(100vh - 52px);
+            flex: 1;
+            height: 100%;
         }
         .legend span {
             margin-left: 16px;
             font-size: 13px;
+        }
+        aside {
+            width: 370px;
+            background: #1e293b;
+            border-left: 1px solid #334155;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #38bdf8;
+        }
+        .card {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        .row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        input, select {
+            width: 100%;
+            padding: 7px 9px;
+            border-radius: 5px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #f8fafc;
+            font-size: 13px;
+        }
+        button {
+            width: 100%;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: #0284c7;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        button:hover {
+            background: #0369a1;
+        }
+        #status {
+            font-size: 12px;
+            min-height: 16px;
+            color: #fbbf24;
+        }
+        .list-box {
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+        }
+        .section-label {
+            color: #94a3b8;
+            font-weight: bold;
+            display: block;
+            margin-top: 6px;
         }
     </style>
 </head>
@@ -37,12 +118,85 @@
             <span style="color: #fbbf24">- - Dashed: Inferred Relation</span>
         </div>
     </header>
-    <div id="cy"></div>
+    <main>
+        <div id="cy"></div>
+        <aside>
+            <div id="status"></div>
+            <div class="card">
+                <h3>Add Entity</h3>
+                <div class="row">
+                    <input type="text" id="ent-id" placeholder="id (eg., palaic)" />
+                    <select name="ent-type" id="ent-type">
+                        <option value="language">language</option>
+                        <option value="language_family">language_family</option>
+                        <option value="region">region</option>
+                        <option value="script">script</option>
+                        <option value="inscription">inscription</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <input type="number" id="ent-start" placeholder="start year (eg., -1800)" />
+                    <input type="number" id="ent-end" placeholder="end year (eg., -1200)" />
+                </div>
+                <button onclick="createEntity()">+ Add Entity</button>
+            </div>
+
+            <div class="card">
+                <h3>Add Fact</h3>
+                <div class="row">
+                    <input type="text" id="fact-id" placeholder="fact id (eg., f0130)" />
+                    <select name="fact-pred" id="fact-pred">
+                        <option value="ancestor_of">ancestor_of</option>
+                        <option value="spoken_in">spoken_in</option>
+                        <option value="written_in">written_in</option>
+                        <option value="cognate_with">cognate_with</option>
+                        <option value="borrowed_from">borrowed_from</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <select id="fact-subj"></select>
+                    <select id="fact-obj"></select>
+                </div>
+                <div class="row">
+                    <input type="text" id="fact-src" placeholder="source (eg., src_melchert_1994)" />
+                    <input type="number" id="fact-conf" step="0.01" min="0" max="1" value="0.90" />
+                </div>
+                <button onclick="createFact()">+ Add Fact</button>
+            </div>
+
+            <div class="card">
+                <h3>Knowledge Base List</h3>
+                <div id="kb-list" class="list-box">Loading...</div>
+            </div>
+        </aside>
+    </main>
 
     <script>
-        fetch('/api/graph')
-        .then(res => res.json())
-        .then(data => {
+        let cy = null
+
+        const setStatus = (msg, isError = false) => {
+            const elem = document.getElementById('status')
+            elem.textContent = msg
+            elem.style.color = isError ? '#f87171' : '#34d399'
+        }
+
+        const refreshAll = async() => {
+            const res = await fetch('/api/graph')
+            const data = await res.json()
+
+            const optionsHTML = data.nodes
+                .map(n => `<option value="${n.id}">${n.id}</option>`)
+                .join()
+            document.getElementById('fact-subj').innerHTML = optionsHTML
+            document.getElementById('fact-obj').innerHTML = optionsHTML
+
+            const asserted = data.edges.filter(e => e.kind === 'asserted')
+            const entLines = data.nodes.map(n => `    ${n.id} (${n.type})`).join('\n')
+            const factLines = asserted.map(f => `    [${f.id || '?'}] ${f.source} --(${f.label})--> ${f.target} (${f.cite || 'kb'}, ${f.conf})`).join('\n')
+            document.getElementById('kb-list').innerHTML = 
+                `<span class="section-label">--- Entities (${data.nodes.length}) ---</span>${entLines || '  (none)'}\n` +
+                `<span class="section-label">--- Facts (${asserted.length}) ---</span>${factLines || '  (none)'}\n`
+
             const elements = [
                 ...data.nodes.map(n => ({
                     data: {
@@ -61,7 +215,8 @@
                 }))
             ]
 
-            cytoscape({
+            if(cy) cy.destroy()
+            cy = cytoscape({
                 container: document.getElementById('cy'),
                 elements: elements,
                 layout: {
@@ -114,7 +269,61 @@
                     }
                 ]
             })
-        })
+        }
+
+        const createEntity = async() => {
+            const id = document.getElementById('ent-id').value.trim()
+            const type = document.getElementById('ent-type').value
+            const startVal = document.getElementById('ent-start').value
+            const endVal = document.getElementById('ent-end').value
+
+            if(!id) return setStatus('Entity ID is required', true)
+            const payload = { id, type }
+            if(startVal !== '' && endVal !== '') {
+                payload.start = Number(startVal)
+                payload.end = Number(endVal)
+            }
+
+            const res = await fetch('/api/entity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            const out = await res.json()
+            if(!out.ok) return setStatus(out.error || 'Failed to create entity', true)
+
+            document.getElementById('ent-id').value = ''
+            document.getElementById('ent-start').value = ''
+            document.getElementById('ent-end').value = ''
+            setStatus(`Entity "${id}" created successfully`)
+            refreshAll()
+        }
+
+        const createFact = async() => {
+            const fact_id = document.getElementById('fact-id').value.trim()
+            const subject = document.getElementById('fact-subj').value
+            const predicate = document.getElementById('fact-pred').value
+            const object = document.getElementById('fact-obj').value
+            const source = document.getElementById('fact-src').value.trim() || 'gui-entry'
+            const conf = Number(document.getElementById('fact-conf').value)
+
+            if(!fact_id) return setStatus('Fact ID is required', true)
+            const payload = { fact_id, subject, predicate, object, source, conf }
+
+            const res = await fetch('/api/fact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            const out = await res.json()
+            if(!out.ok) return setStatus(out.error || 'Failed to create fact', true)
+
+            document.getElementById('fact-id').value = ''
+            setStatus(`Fact "${fact_id}" created successfully`)
+            refreshAll()
+        }
+
+        refreshAll()
     </script>
 </body>
 </html>
